@@ -1,641 +1,872 @@
-(function () {
-  "use strict";
+/* =========================================================
+   Aesthetica — interactions & motion
+   ========================================================= */
+(() => {
+  'use strict';
 
-  var doc = document;
-  var WHATSAPP_NUMBER = "919922518537";
-  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var hasGSAP = typeof window.gsap !== "undefined" && typeof window.ScrollTrigger !== "undefined";
-  var lenis = null;
+  const doc = document.documentElement;
+  const body = document.body;
+  const $ = (sel, ctx = document) => ctx.querySelector(sel);
+  const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hasGSAP = typeof window.gsap !== 'undefined';
+  const hasST = typeof window.ScrollTrigger !== 'undefined';
+  const motionOK = hasGSAP && !reduceMotion;
 
-  function $(selector, context) {
-    return (context || doc).querySelector(selector);
+  if (hasGSAP && hasST) gsap.registerPlugin(ScrollTrigger);
+  if (motionOK) doc.classList.add('motion-ready');
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const clamp = (n, min, max) => Math.min(Math.max(n, min), max);
+
+  /* ---------------- Toast ---------------- */
+  const toastEl = $('#siteToast');
+  const toastText = $('[data-toast-text]', toastEl || document);
+  let toastTimer;
+  function toast(message) {
+    if (!toastEl || !toastText) return;
+    toastText.textContent = message;
+    toastEl.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 4000);
   }
 
-  function $$(selector, context) {
-    return Array.prototype.slice.call((context || doc).querySelectorAll(selector));
-  }
+  $$('[data-toast]').forEach((btn) => {
+    btn.addEventListener('click', () => toast(btn.dataset.toast));
+  });
 
-  function initYear() {
-    var year = String(new Date().getFullYear());
-    $$("[data-year]").forEach(function (el) {
-      el.textContent = year;
-    });
-  }
+  /* ---------------- Footer year ---------------- */
+  $$('[data-year]').forEach((el) => {
+    el.textContent = String(new Date().getFullYear());
+  });
 
-  function toISODate(date) {
-    var y = date.getFullYear();
-    var m = String(date.getMonth() + 1).padStart(2, "0");
-    var d = String(date.getDate()).padStart(2, "0");
-    return y + "-" + m + "-" + d;
-  }
-
-  function initDateBounds() {
-    var dateInput = $("#appointment-date");
-    if (!dateInput) return;
-    dateInput.min = toISODate(new Date());
-  }
-
-  function initHeader() {
-    var header = $("[data-header]");
-    if (!header) return;
-    var ticking = false;
-
-    function update() {
-      header.classList.toggle("is-scrolled", window.scrollY > 12);
-      ticking = false;
-    }
-
-    window.addEventListener(
-      "scroll",
-      function () {
-        if (ticking) return;
-        ticking = true;
-        window.requestAnimationFrame(update);
-      },
-      { passive: true }
-    );
-
-    update();
-  }
-
-  function initMenu() {
-    var menu = $("[data-menu]");
-    var openButton = $("[data-menu-open]");
-    var closeButton = $("[data-menu-close]");
-    if (!menu || !openButton) return;
-
-    var lastFocus = null;
-    var focusableSelector =
-      'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])';
-
-    function isOpen() {
-      return menu.classList.contains("is-open");
-    }
-
-    function setOpen(open, restoreFocus) {
-      if (open === isOpen()) return;
-      menu.classList.toggle("is-open", open);
-      menu.setAttribute("aria-hidden", open ? "false" : "true");
-      if (open) {
-        menu.removeAttribute("inert");
+  /* ---------------- Lenis smooth scroll ---------------- */
+  let lenis = null;
+  if (typeof window.Lenis !== 'undefined' && !reduceMotion) {
+    try {
+      lenis = new Lenis({ duration: 1.12, smoothWheel: true, touchMultiplier: 1.2 });
+      if (hasGSAP && hasST) {
+        lenis.on('scroll', ScrollTrigger.update);
+        gsap.ticker.add((time) => lenis.raf(time * 1000));
+        gsap.ticker.lagSmoothing(0);
       } else {
-        menu.setAttribute("inert", "");
+        const raf = (time) => { lenis.raf(time); requestAnimationFrame(raf); };
+        requestAnimationFrame(raf);
       }
-      openButton.setAttribute("aria-expanded", open ? "true" : "false");
-      doc.documentElement.classList.toggle("menu-open", open);
-
-      if (open) {
-        lastFocus = doc.activeElement;
-        if (lenis) lenis.stop();
-        window.setTimeout(function () {
-          if (closeButton) closeButton.focus();
-        }, 60);
-      } else {
-        if (lenis) lenis.start();
-        if (restoreFocus !== false && lastFocus && typeof lastFocus.focus === "function") {
-          lastFocus.focus({ preventScroll: true });
-        }
-      }
+    } catch (err) {
+      lenis = null;
     }
-
-    openButton.addEventListener("click", function () {
-      setOpen(true);
-    });
-
-    if (closeButton) {
-      closeButton.addEventListener("click", function () {
-        setOpen(false);
-      });
-    }
-
-    $$("a[href]", menu).forEach(function (link) {
-      link.addEventListener("click", function () {
-        setOpen(false, false);
-      });
-    });
-
-    doc.addEventListener("keydown", function (event) {
-      if (!isOpen()) return;
-
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setOpen(false);
-        return;
-      }
-
-      if (event.key !== "Tab") return;
-
-      var focusables = $$(focusableSelector, menu).filter(function (el) {
-        return el.getClientRects().length > 0;
-      });
-      if (!focusables.length) return;
-
-      var first = focusables[0];
-      var last = focusables[focusables.length - 1];
-
-      if (event.shiftKey && doc.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && doc.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    });
-
-    window.addEventListener("resize", function () {
-      if (window.innerWidth > 1023 && isOpen()) setOpen(false, false);
-    });
   }
 
-  function initTreatmentLinks() {
-    var select = $("#appointment-treatment");
-    if (!select) return;
-
-    $$(".treatment[data-treatment]").forEach(function (row) {
-      row.addEventListener("click", function () {
-        var treatment = row.getAttribute("data-treatment");
-        if (!treatment) return;
-        select.value = treatment;
-        select.dispatchEvent(new Event("change", { bubbles: true }));
-      });
-    });
+  function scrollToTarget(target) {
+    if (!target) return;
+    if (lenis && typeof lenis.scrollTo === 'function') {
+      lenis.scrollTo(target, { offset: -74, duration: 1.15 });
+    } else {
+      target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    }
   }
 
-  function initBookingForm() {
-    var form = $("[data-booking-form]");
-    if (!form) return;
+  /* ---------------- Navigation ---------------- */
+  const nav = $('#siteNav');
+  const navToggle = $('#navToggle');
+  const mobileMenu = $('#mobileMenu');
+  const menuLinks = $$('a', mobileMenu || document);
 
-    var nameInput = $("#patient-name", form);
-    var phoneInput = $("#patient-phone", form);
-    var dateInput = $("#appointment-date", form);
-    var treatmentInput = $("#appointment-treatment", form);
-    var statusEl = $("[data-form-status]", form);
-    if (!nameInput || !phoneInput || !dateInput || !treatmentInput) return;
-
-    var inputs = [nameInput, phoneInput, dateInput, treatmentInput];
-
-    function setError(input, message) {
-      var field = input.closest(".field");
-      if (!field) return;
-      var error = field.querySelector(".field__error");
-      field.classList.add("has-error");
-      input.setAttribute("aria-invalid", "true");
-      if (error) {
-        error.textContent = message;
-        error.hidden = false;
-      }
+  function setMenu(open) {
+    if (!mobileMenu || !navToggle) return;
+    mobileMenu.classList.toggle('is-open', open);
+    navToggle.classList.toggle('is-open', open);
+    body.classList.toggle('menu-open', open);
+    if (nav) nav.classList.toggle('menu-open', open);
+    navToggle.setAttribute('aria-expanded', String(open));
+    navToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    mobileMenu.setAttribute('aria-hidden', String(!open));
+    if (open) {
+      const first = $('a', mobileMenu);
+      if (first) setTimeout(() => first.focus({ preventScroll: true }), 420);
     }
-
-    function clearError(input) {
-      var field = input.closest(".field");
-      if (!field) return;
-      var error = field.querySelector(".field__error");
-      field.classList.remove("has-error");
-      input.removeAttribute("aria-invalid");
-      if (error) {
-        error.textContent = "";
-        error.hidden = true;
-      }
-    }
-
-    function digitsOf(value) {
-      return value.replace(/\D/g, "");
-    }
-
-    function parseDate(value) {
-      var parts = value.split("-").map(Number);
-      return new Date(parts[0], parts[1] - 1, parts[2]);
-    }
-
-    function isPast(value) {
-      var chosen = parseDate(value);
-      var today = new Date();
-      today.setHours(0, 0, 0, 0);
-      return chosen < today;
-    }
-
-    function isSunday(value) {
-      return parseDate(value).getDay() === 0;
-    }
-
-    function prettyDate(value) {
-      return parseDate(value).toLocaleDateString("en-IN", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric"
-      });
-    }
-
-    inputs.forEach(function (input) {
-      input.addEventListener("input", function () {
-        clearError(input);
-      });
-      input.addEventListener("change", function () {
-        clearError(input);
-      });
-    });
-
-    form.addEventListener("submit", function (event) {
-      event.preventDefault();
-
-      inputs.forEach(clearError);
-      var invalid = [];
-
-      if (nameInput.value.trim().length < 2) {
-        setError(nameInput, "Please enter your full name.");
-        invalid.push(nameInput);
-      }
-
-      var phone = phoneInput.value.trim();
-      var digits = digitsOf(phone);
-      if (!phone || digits.length < 10 || digits.length > 15 || /[^0-9+\s().-]/.test(phone)) {
-        setError(phoneInput, "Please enter a valid phone number (10–15 digits).");
-        invalid.push(phoneInput);
-      }
-
-      if (!dateInput.value) {
-        setError(dateInput, "Please choose a preferred date.");
-        invalid.push(dateInput);
-      } else if (isPast(dateInput.value)) {
-        setError(dateInput, "Please choose today or a future date.");
-        invalid.push(dateInput);
-      } else if (isSunday(dateInput.value)) {
-        setError(dateInput, "The clinic is closed on Sundays — please choose another day.");
-        invalid.push(dateInput);
-      }
-
-      if (!treatmentInput.value) {
-        setError(treatmentInput, "Please select a treatment.");
-        invalid.push(treatmentInput);
-      }
-
-      if (invalid.length) {
-        if (statusEl) statusEl.textContent = "";
-        invalid[0].focus();
-        return;
-      }
-
-      var message = [
-        "Hello Aesthetica, I would like to request an appointment.",
-        "",
-        "Name: " + nameInput.value.trim(),
-        "Phone: " + phone,
-        "Preferred date: " + prettyDate(dateInput.value),
-        "Treatment: " + treatmentInput.value,
-        "",
-        "Please confirm availability. Thank you."
-      ].join("\n");
-
-      var url = "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(message);
-      window.open(url, "_blank", "noopener,noreferrer");
-
-      if (statusEl) {
-        statusEl.textContent = "";
-        var link = doc.createElement("a");
-        link.href = url;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = "open WhatsApp";
-        statusEl.append(
-          "WhatsApp should open in a new tab — press send there to complete your request. If it didn't open, ",
-          link,
-          "."
-        );
-      }
-    });
   }
 
-  function initAnchors() {
-    doc.addEventListener("click", function (event) {
-      if (event.defaultPrevented) return;
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (navToggle) navToggle.addEventListener('click', () => setMenu(!mobileMenu.classList.contains('is-open')));
+  menuLinks.forEach((link) => link.addEventListener('click', () => setMenu(false)));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && mobileMenu && mobileMenu.classList.contains('is-open')) {
+      setMenu(false);
+      if (navToggle) navToggle.focus();
+    }
+  });
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 1080 && mobileMenu && mobileMenu.classList.contains('is-open')) setMenu(false);
+  });
 
-      var link = event.target.closest ? event.target.closest('a[href^="#"]') : null;
-      if (!link || link.classList.contains("skip-link")) return;
-
-      var href = link.getAttribute("href");
-      if (!href || href === "#") return;
-
-      var target = doc.getElementById(href.slice(1));
+  /* Anchor scrolling */
+  $$('a[href^="#"]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      const hash = link.getAttribute('href');
+      if (!hash || hash === '#') return;
+      const target = document.querySelector(hash);
       if (!target) return;
+      e.preventDefault();
+      setMenu(false);
+      scrollToTarget(target);
+      if (history.pushState) history.pushState(null, '', hash);
+    });
+  });
 
-      event.preventDefault();
+  /* Scrolled nav + progress */
+  const progress = $('[data-progress]');
+  let ticking = false;
+  function onScroll() {
+    const y = window.scrollY || window.pageYOffset;
+    if (nav) nav.classList.toggle('is-scrolled', y > 22);
+    if (progress) {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      progress.style.width = `${max > 0 ? clamp((y / max) * 100, 0, 100) : 0}%`;
+    }
+    ticking = false;
+  }
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(onScroll);
+    }
+  }, { passive: true });
+  onScroll();
 
-      if (lenis) {
-        lenis.scrollTo(target, { duration: 1.35 });
-      } else if (target === doc.body || href === "#top") {
-        window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
-      } else {
-        target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  /* Active nav section */
+  const navAnchors = $$('.nav-links a');
+  const watched = navAnchors
+    .map((a) => document.querySelector(a.getAttribute('href')))
+    .filter(Boolean);
+  if ('IntersectionObserver' in window && watched.length) {
+    const sectionObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        navAnchors.forEach((a) => {
+          a.classList.toggle('is-active', a.getAttribute('href') === `#${entry.target.id}`);
+        });
+      });
+    }, { rootMargin: '-42% 0px -52% 0px', threshold: 0 });
+    watched.forEach((section) => sectionObserver.observe(section));
+  }
+
+  /* ---------------- Reveal on scroll ---------------- */
+  const revealEls = $$('.reveal');
+  if (revealEls.length && 'IntersectionObserver' in window && !reduceMotion) {
+    const delays = new Map();
+    revealEls.forEach((el) => {
+      const parentKey = el.parentElement;
+      const count = delays.get(parentKey) || 0;
+      el.style.setProperty('--reveal-delay', `${Math.min(count * 65, 320)}ms`);
+      delays.set(parentKey, count + 1);
+    });
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -6% 0px' });
+    revealEls.forEach((el) => revealObserver.observe(el));
+  } else {
+    revealEls.forEach((el) => el.classList.add('is-visible'));
+  }
+
+  /* ---------------- Hero motion ---------------- */
+  if (motionOK) {
+    const intro = gsap.timeline({ defaults: { ease: 'power3.out' } });
+    intro
+      .from('.site-nav', { y: -30, autoAlpha: 0, duration: 0.8 })
+      .from('.hero-eyebrow', { y: 16, autoAlpha: 0, duration: 0.65 }, '-=0.45')
+      .to('.hero-title .line > span', { y: 0, duration: 1.05, stagger: 0.085, ease: 'power4.out' }, '-=0.5')
+      .to('.hero-title .scribble path', { strokeDashoffset: 0, duration: 0.9, ease: 'power2.inOut' }, '-=0.5')
+      .from('.hero-copy', { y: 18, autoAlpha: 0, duration: 0.8 }, '-=0.58')
+      .from('.hero-right', { y: 26, autoAlpha: 0, duration: 0.9 }, '-=0.7')
+      .from('.hero-tooth', { y: 40, scale: 0.94, autoAlpha: 0, duration: 1.25, ease: 'power3.out' }, '-=1')
+      .from('.hero-seal svg', { scale: 0.7, autoAlpha: 0, duration: 0.9 }, '-=0.8')
+      .from('.hero-marquee', { autoAlpha: 0, duration: 0.8 }, '-=0.7');
+
+    gsap.to('.tooth-body', { y: -15, duration: 4.4, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 1.1 });
+    gsap.to('.tooth-sparkles', { y: -9, rotate: 9, duration: 5.6, ease: 'sine.inOut', yoyo: true, repeat: -1, transformOrigin: '50% 55%' });
+
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const hero = $('#home');
+    const tooth = $('.hero-tooth');
+    if (finePointer && hero && tooth) {
+      let pointerX = 0;
+      let pointerY = 0;
+      hero.addEventListener('pointermove', (e) => {
+        const r = hero.getBoundingClientRect();
+        pointerX = (e.clientX - r.left) / r.width - 0.5;
+        pointerY = (e.clientY - r.top) / r.height - 0.5;
+        gsap.to(tooth, {
+          x: pointerX * 26,
+          y: pointerY * 18,
+          rotate: pointerX * 2.2,
+          duration: 0.9,
+          ease: 'power2.out',
+          overwrite: 'auto'
+        });
+        gsap.to('.tooth-sheen', { x: pointerX * 60, duration: 1.2, ease: 'power2.out', overwrite: 'auto' });
+      });
+      hero.addEventListener('pointerleave', () => {
+        gsap.to(tooth, { x: 0, y: 0, rotate: 0, duration: 1.2, ease: 'power3.out' });
+      });
+    }
+
+    /* About parallax */
+    if (hasST && $('.about-img')) {
+      gsap.to('.about-img', {
+        yPercent: 8,
+        ease: 'none',
+        scrollTrigger: { trigger: '.about-card', start: 'top bottom', end: 'bottom top', scrub: true }
+      });
+    }
+
+    /* Service card tilt */
+    $$('[data-tilt]').forEach((card) => {
+      card.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        const r = card.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width - 0.5;
+        const py = (e.clientY - r.top) / r.height - 0.5;
+        card.classList.add('is-tilting');
+        gsap.to(card, {
+          rotateY: px * 8,
+          rotateX: -py * 8,
+          y: -4,
+          transformPerspective: 900,
+          duration: 0.5,
+          ease: 'power2.out',
+          overwrite: 'auto'
+        });
+      });
+      card.addEventListener('pointerleave', () => {
+        card.classList.remove('is-tilting');
+        gsap.to(card, { rotateY: 0, rotateX: 0, y: 0, duration: 0.7, ease: 'power3.out', overwrite: 'auto' });
+      });
+    });
+  }
+
+  window.addEventListener('load', () => {
+    if (hasST) ScrollTrigger.refresh();
+  });
+
+  /* ---------------- Shared specialist data ---------------- */
+  const specialCards = $$('.specialist-card');
+  const specialists = specialCards.map((card) => {
+    const img = $('.specialist-photo img', card);
+    return {
+      name: ($('h3', card) ? $('h3', card).textContent : '').trim(),
+      role: ($('.role', card) ? $('.role', card).textContent : '').trim(),
+      since: ($('.since', card) ? $('.since', card).textContent : '').trim(),
+      img: img ? img.getAttribute('src') : ''
+    };
+  });
+
+  /* ---------------- Specialists carousel ---------------- */
+  const viewport = $('#specialistViewport');
+  const track = $('#specialistTrack');
+  const specPrev = $('#specPrev');
+  const specNext = $('#specNext');
+  const specCurrent = $('#specCurrent');
+
+  if (viewport && track && specialCards.length) {
+    let index = 0;
+    let drag = null;
+    let dragged = false;
+
+    const maxIndex = specialCards.length - 1;
+    const gap = () => parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap) || 14;
+    const step = () => specialCards[0].getBoundingClientRect().width + gap();
+    const maxShift = () => Math.max(0, track.scrollWidth - viewport.clientWidth);
+    const shifted = () => Math.min(index * step(), maxShift());
+
+    function apply(animate = true) {
+      track.style.transition = animate ? '' : 'none';
+      track.style.transform = `translate3d(${-shifted()}px, 0, 0)`;
+      if (specCurrent) specCurrent.textContent = pad(index + 1);
+      if (specPrev) specPrev.disabled = index === 0;
+      if (specNext) specNext.disabled = index === maxIndex;
+    }
+
+    function go(next) {
+      index = clamp(next, 0, maxIndex);
+      apply();
+    }
+
+    if (specPrev) specPrev.addEventListener('click', () => go(index - 1));
+    if (specNext) specNext.addEventListener('click', () => go(index + 1));
+
+    viewport.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      drag = { x: e.clientX, y: e.clientY, start: shifted(), moved: false };
+      dragged = false;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      if (!drag.moved && Math.abs(dx) > 9 && Math.abs(dx) > Math.abs(dy)) {
+        drag.moved = true;
+        dragged = true;
+        viewport.classList.add('is-dragging');
+        track.style.transition = 'none';
       }
+      if (!drag.moved) return;
+      const nextX = clamp(drag.start + dx, -maxShift(), 0);
+      track.style.transform = `translate3d(${nextX}px, 0, 0)`;
+    });
 
-      if (history.pushState) {
-        history.pushState(null, "", href);
+    function endDrag(e) {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      viewport.classList.remove('is-dragging');
+      track.style.transition = '';
+      if (drag.moved) {
+        if (dx < -46) go(index + 1);
+        else if (dx > 46) go(index - 1);
+        else apply();
+      }
+      drag = null;
+      if (dragged) setTimeout(() => { dragged = false; }, 0);
+    }
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+
+    viewport.addEventListener('click', (e) => {
+      if (dragged) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
+    specialCards.forEach((card) => {
+      const img = $('img', card);
+      if (img) img.setAttribute('draggable', 'false');
+    });
+
+    window.addEventListener('resize', () => apply(false));
+    apply(false);
+  }
+
+  /* ---------------- Team dialog ---------------- */
+  const dialog = $('#specialistsDialog');
+  const teamGrid = $('[data-dialog-team]');
+  const openTeam = $('[data-all-specialists]');
+  if (dialog && teamGrid) {
+    teamGrid.innerHTML = specialists.map((person) => `
+      <article class="team-person">
+        <img src="${person.img}" alt="${person.name}, ${person.role}" loading="lazy">
+        <div>
+          <h3>${person.name}</h3>
+          <p>${person.role}</p>
+          <span>${person.since}</span>
+        </div>
+      </article>
+    `).join('');
+
+    if (openTeam) {
+      openTeam.addEventListener('click', () => {
+        if (typeof dialog.showModal === 'function') {
+          dialog.showModal();
+          body.classList.add('dialog-open');
+        } else {
+          dialog.setAttribute('open', '');
+        }
+      });
+    }
+    const closeDialog = () => {
+      if (typeof dialog.close === 'function') dialog.close();
+      else dialog.removeAttribute('open');
+    };
+    $$('[data-dialog-close]', dialog).forEach((btn) => btn.addEventListener('click', closeDialog));
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) closeDialog();
+    });
+    dialog.addEventListener('close', () => body.classList.remove('dialog-open'));
+  }
+
+  /* ---------------- Treatment calculator ---------------- */
+  const GOALS = {
+    straighten: {
+      complexity: 54, time: 6, cost: [1800, 3600],
+      plan: ['3D smile assessment', 'Clear aligner therapy', 'Fixed retainer & aftercare'],
+      rec: [0, 1]
+    },
+    replace: {
+      complexity: 68, time: 3, cost: [2400, 4900],
+      plan: ['3 implants', '3D-guided implant surgery', 'Custom crowns', 'Whitening & aftercare'],
+      rec: [0, 3]
+    },
+    whiten: {
+      complexity: 32, time: 1, cost: [350, 800],
+      plan: ['In-clinic whitening session', 'Custom take-home trays', 'Enamel care & aftercare'],
+      rec: [1, 2]
+    },
+    makeover: {
+      complexity: 82, time: 8, cost: [3900, 7800],
+      plan: ['Smile design consultation', 'Veneers & alignment', 'Implant restoration', 'Whitening & aftercare'],
+      rec: [1, 3]
+    }
+  };
+  const METHODS = {
+    aligners: { complexity: -6, time: 3, cost: 0.92 },
+    veneers: { complexity: 4, time: 1, cost: 1.08 },
+    implants: { complexity: 0, time: 0, cost: 1 }
+  };
+
+  const calcState = { goal: 'replace', method: 'implants', loyalty: 'member', tooth: 'all' };
+  const price = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+
+  function syncChoice(group) {
+    if (!group) return;
+    $$('label', group).forEach((label) => {
+      const input = $('input', label);
+      label.classList.toggle('is-selected', Boolean(input && input.checked));
+    });
+  }
+
+  function updateCalc() {
+    const goal = GOALS[calcState.goal] || GOALS.replace;
+    const method = METHODS[calcState.method] || METHODS.implants;
+    const singleTooth = calcState.tooth !== 'all';
+    const member = calcState.loyalty === 'member';
+
+    const complexity = clamp(Math.round(goal.complexity + method.complexity - (singleTooth ? 8 : 0)), 12, 96);
+    const weeks = clamp(Math.round(goal.time + method.time - (singleTooth ? 1 : 0)), 1, 14);
+    const toothFactor = singleTooth ? 0.62 : 1;
+    let low = goal.cost[0] * method.cost * toothFactor;
+    let high = goal.cost[1] * method.cost * toothFactor;
+    if (!member) { low *= 1.1; high *= 1.1; }
+    low = Math.round(low / 50) * 50;
+    high = Math.round(high / 50) * 50;
+
+    const complexityEl = $('[data-complexity]');
+    if (complexityEl) complexityEl.textContent = `${complexity}%`;
+
+    const gauge = $('[data-gauge]');
+    if (gauge) {
+      if (hasGSAP && !reduceMotion) {
+        gsap.to(gauge, { strokeDashoffset: 100 - complexity, duration: 0.85, ease: 'power2.out', overwrite: true });
+      } else {
+        gauge.setAttribute('stroke-dashoffset', String(100 - complexity));
+      }
+    }
+
+    const timeEl = $('[data-time]');
+    if (timeEl) timeEl.textContent = `${weeks} week`;
+
+    const bars = $('[data-time-bars]');
+    if (bars) {
+      const on = clamp(Math.round((weeks / 14) * 14), 1, 10);
+      $$('i', bars).forEach((bar, i) => bar.classList.toggle('on', i < on));
+    }
+
+    const plan = $('[data-plan]');
+    if (plan) plan.innerHTML = goal.plan.map((item) => `<li>${item}</li>`).join('');
+
+    const costEl = $('[data-cost]');
+    if (costEl) costEl.textContent = `$${price.format(low)} – $${price.format(high)}`;
+
+    const costFill = $('[data-cost-fill]');
+    if (costFill) {
+      const mid = (low + high) / 2;
+      costFill.style.width = `${clamp(((mid - 500) / 6000) * 100, 6, 100)}%`;
+    }
+
+    const badge = $('[data-member-badge]');
+    if (badge) {
+      badge.textContent = member ? 'Member · −10%' : 'Non-member';
+      badge.classList.toggle('is-off', !member);
+    }
+
+    const note = $('[data-cost-note]');
+    if (note) note.textContent = member ? '*Member rate applied. Final cost in clinic.' : '*Non-member estimate. Final cost in clinic.';
+
+    const recs = $$('.specialists-rec [data-rec-name]');
+    goal.rec.forEach((personIndex, i) => {
+      const person = specialists[personIndex];
+      const nameEl = recs[i];
+      if (!person || !nameEl) return;
+      nameEl.textContent = person.name;
+      const roleEl = $('[data-rec-role]', nameEl.parentElement);
+      if (roleEl) roleEl.textContent = person.role;
+      const img = $('[data-rec-photo]', nameEl.closest('.rec-person'));
+      if (img) {
+        img.src = person.img;
+        img.alt = `${person.name}, ${person.role}`;
       }
     });
   }
 
-  function initMotion() {
-    var preloader = $("[data-preloader]");
-
-    if (!hasGSAP || reduceMotion) {
-      if (preloader) preloader.style.display = "none";
-      doc.documentElement.classList.remove("is-loading");
-      return;
-    }
-
-    var gsap = window.gsap;
-    var ScrollTrigger = window.ScrollTrigger;
-    gsap.registerPlugin(ScrollTrigger);
-
-    doc.documentElement.classList.add("is-loading");
-
-    lenis = new window.Lenis({
-      duration: 1.15,
-      easing: function (t) {
-        return Math.min(1, 1.001 - Math.pow(2, -10 * t));
+  const calcGoal = $('[data-calc-goal]');
+  const calcMethod = $('[data-calc-method]');
+  const calcLoyalty = $('[data-calc-loyalty]');
+  if (calcGoal) {
+    calcGoal.addEventListener('change', (e) => {
+      if (e.target.name === 'goal') {
+        calcState.goal = e.target.value;
+        syncChoice(calcGoal);
+        updateCalc();
       }
     });
-
-    lenis.on("scroll", ScrollTrigger.update);
-    gsap.ticker.add(function (time) {
-      lenis.raf(time * 1000);
-    });
-    gsap.ticker.lagSmoothing(0);
-
-    var heroLines = $$(".hero .line__inner");
-    var heroFades = $$("[data-hero-fade]");
-    var heroImage = $(".hero__tooth");
-    var countEl = $("[data-preloader-count]");
-    var barEl = $("[data-preloader-bar]");
-    var counter = { value: 0 };
-    var finished = false;
-
-    gsap.set(heroLines, { yPercent: 115 });
-    gsap.set(heroFades, { opacity: 0, y: 26 });
-    if (heroImage) gsap.set(heroImage, { scale: 1.08 });
-
-    function playHero() {
-      var tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-      if (heroImage) {
-        tl.to(heroImage, { scale: 1, duration: 2.1, ease: "power2.out" }, 0);
+  }
+  if (calcMethod) {
+    calcMethod.addEventListener('change', (e) => {
+      if (e.target.name === 'method') {
+        calcState.method = e.target.value;
+        syncChoice(calcMethod);
+        updateCalc();
       }
-      tl.to(
-        heroLines,
-        { yPercent: 0, duration: 1.25, stagger: 0.09, ease: "power4.out" },
-        0.1
-      ).to(heroFades, { opacity: 1, y: 0, duration: 1, stagger: 0.09 }, 0.45);
+    });
+  }
+  if (calcLoyalty) {
+    calcLoyalty.addEventListener('change', (e) => {
+      if (e.target.name === 'loyalty') {
+        calcState.loyalty = e.target.value;
+        syncChoice(calcLoyalty);
+        updateCalc();
+      }
+    });
+  }
+
+  const jawStage = $('[data-jaw-state]');
+  const allToggle = $('[data-tooth-all]');
+  const toothButtons = $$('[data-tooth]');
+  function setTooth(region) {
+    calcState.tooth = region;
+    toothButtons.forEach((btn) => {
+      const active = btn.dataset.tooth === region;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    if (jawStage) jawStage.dataset.jawState = region;
+    if (allToggle) {
+      const all = region === 'all';
+      allToggle.classList.toggle('is-on', all);
+      allToggle.setAttribute('aria-pressed', String(all));
+    }
+    updateCalc();
+  }
+  toothButtons.forEach((btn) => btn.addEventListener('click', () => setTooth(btn.dataset.tooth)));
+  if (allToggle) allToggle.addEventListener('click', () => setTooth('all'));
+  $$('[data-jaw-part]').forEach((part) => {
+    part.addEventListener('click', () => setTooth(part.dataset.jawPart));
+  });
+  updateCalc();
+
+  /* ---------------- Testimonials ---------------- */
+  const TESTIMONIALS = [
+    {
+      title: "Christina's smile, transformed",
+      desc: "Christina felt self-conscious about the gaps and uneven shape of her teeth. She wanted a natural, brighter smile that still felt like her own — just more balanced, natural, and confidently beautiful.",
+      list: [
+        'Smile design planning with digital preview',
+        'Minimal tooth preparation to preserve enamel',
+        'Placement of ultra-thin porcelain veneers'
+      ],
+      caption: "Christina's smile, before and after — confident, complete, and truly hers.",
+      photo: 'assets/img/patient-christina.webp',
+      alt: 'Christina, smiling after her veneer treatment'
+    },
+    {
+      title: "Daniel's confidence, aligned",
+      desc: "Daniel had lived with crowding for years and wanted a discreet route to a straighter smile. Clear aligners gave him a precise plan he could follow around a busy schedule — with no metal brackets.",
+      list: [
+        'Digital scan and 3D aligner simulation',
+        'Discreet clear aligner therapy',
+        'Fixed retainer and finishing whitening'
+      ],
+      caption: "Daniel's alignment journey — discreet, precise, and complete.",
+      photo: 'assets/img/patient-daniel.jpg',
+      alt: 'Daniel, smiling after his orthodontic treatment'
+    },
+    {
+      title: "Sofia's smile, rebuilt",
+      desc: "Sofia lost a front tooth and had started hiding her smile in photographs. A 3D-guided implant and a hand-matched crown restored both her bite and her confidence in a single plan.",
+      list: [
+        '3D-guided implant placement',
+        'Custom shade-matched crown',
+        'Soft-tissue and bite refinement'
+      ],
+      caption: "Sofia's restoration — secure, natural, and beautifully matched.",
+      photo: 'assets/img/patient-sofia.jpg',
+      alt: 'Sofia, smiling after her implant treatment'
+    },
+    {
+      title: "Amelia's glow, uncovered",
+      desc: "Amelia wanted her smile brighter for her wedding, without harsh sensitivity or an unnatural shade. A gentle in-clinic session, paired with custom trays, lifted her smile several shades.",
+      list: [
+        'Enamel-safe in-clinic whitening',
+        'Custom take-home maintenance trays',
+        'Sensitivity-aware aftercare plan'
+      ],
+      caption: "Amelia's whitening — luminous, gentle, and completely natural.",
+      photo: 'assets/img/patient-amelia.jpg',
+      alt: 'Amelia, smiling after her whitening treatment'
+    }
+  ];
+
+  const tabs = $$('[data-testimonial]');
+  const tTitle = $('[data-t-title]');
+  const tDesc = $('[data-t-desc]');
+  const tList = $('[data-t-list]');
+  const tCaption = $('[data-t-caption]');
+  const tPhoto = $('[data-t-photo]');
+  const tCount = $('[data-t-count]');
+  const dots = $$('.testimonial-dots span');
+  let currentStory = 0;
+
+  function showStory(next, focusTab = false) {
+    if (!TESTIMONIALS.length) return;
+    currentStory = (next + TESTIMONIALS.length) % TESTIMONIALS.length;
+    const story = TESTIMONIALS[currentStory];
+
+    if (tTitle) tTitle.textContent = story.title;
+    if (tDesc) tDesc.textContent = story.desc;
+    if (tList) tList.innerHTML = story.list.map((item) => `<li>${item}</li>`).join('');
+    if (tCaption) tCaption.textContent = story.caption;
+    if (tPhoto) {
+      tPhoto.src = story.photo;
+      tPhoto.alt = story.alt;
+    }
+    if (tCount) tCount.textContent = pad(currentStory + 1);
+    tabs.forEach((tab) => {
+      const active = Number(tab.dataset.testimonial) === currentStory;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      if (active && focusTab) tab.focus();
+    });
+    dots.forEach((dot, i) => dot.classList.toggle('is-active', i === currentStory));
+
+    if (hasGSAP && !reduceMotion) {
+      gsap.fromTo('[data-t-title], [data-t-desc], [data-t-list], [data-t-caption]',
+        { y: 9, autoAlpha: 0.35 },
+        { y: 0, autoAlpha: 1, duration: 0.45, stagger: 0.035, ease: 'power2.out', overwrite: true });
+    }
+  }
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => showStory(Number(tab.dataset.testimonial)));
+    tab.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const dir = e.key === 'ArrowRight' ? 1 : -1;
+        showStory(currentStory + dir, true);
+      }
+    });
+  });
+  const tPrev = $('[data-t-prev]');
+  const tNext = $('[data-t-next]');
+  if (tPrev) tPrev.addEventListener('click', () => showStory(currentStory - 1));
+  if (tNext) tNext.addEventListener('click', () => showStory(currentStory + 1));
+
+  /* ---------------- Before / after slider ---------------- */
+  const ba = $('#beforeAfter');
+  const baHandle = $('#baHandle');
+  if (ba && baHandle) {
+    let pos = 52;
+    let dragging = false;
+
+    const setPos = (value) => {
+      pos = clamp(value, 5, 95);
+      ba.style.setProperty('--pos', `${pos}%`);
+      baHandle.setAttribute('aria-valuenow', String(Math.round(pos)));
+    };
+    const fromPointer = (e) => {
+      const r = ba.getBoundingClientRect();
+      setPos(((e.clientX - r.left) / r.width) * 100);
+    };
+
+    ba.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      dragging = true;
+      ba.classList.add('is-dragging');
+      if (ba.setPointerCapture) {
+        try { ba.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+      }
+      fromPointer(e);
+      e.preventDefault();
+    });
+    ba.addEventListener('pointermove', (e) => {
+      if (dragging) fromPointer(e);
+    });
+    const stop = () => {
+      dragging = false;
+      ba.classList.remove('is-dragging');
+    };
+    ba.addEventListener('pointerup', stop);
+    ba.addEventListener('pointercancel', stop);
+
+    baHandle.addEventListener('keydown', (e) => {
+      const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+      if (!keys.includes(e.key)) return;
+      e.preventDefault();
+      if (e.key === 'ArrowLeft') setPos(pos - 2);
+      if (e.key === 'ArrowRight') setPos(pos + 2);
+      if (e.key === 'Home') setPos(5);
+      if (e.key === 'End') setPos(95);
+    });
+
+    $$('img', ba).forEach((img) => img.setAttribute('draggable', 'false'));
+    setPos(52);
+  }
+
+  /* ---------------- Booking ---------------- */
+  const form = $('#bookingForm');
+  const success = $('#bookingSuccess');
+  if (form) {
+    const dateInput = $('#date');
+    if (dateInput) {
+      const now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      dateInput.min = now.toISOString().slice(0, 10);
     }
 
-    function finish() {
-      if (finished) return;
-      finished = true;
-      doc.documentElement.classList.remove("is-loading");
+    const fields = {
+      name: { input: $('#name'), message: 'Please enter your full name.' },
+      phone: { input: $('#phone'), message: 'Please enter a valid phone number.' },
+      service: { input: $('#service'), message: 'Please choose a service.' },
+      date: { input: $('#date'), message: 'Please choose a preferred date.' }
+    };
 
-      if (!preloader) {
-        playHero();
+    const setError = (key, message) => {
+      const field = fields[key];
+      if (!field || !field.input) return;
+      const wrap = field.input.closest('.field');
+      const error = $(`[data-error-for="${key}"]`);
+      if (wrap) wrap.classList.toggle('is-invalid', Boolean(message));
+      if (error) error.textContent = message || '';
+      field.input.setAttribute('aria-invalid', message ? 'true' : 'false');
+    };
+
+    Object.entries(fields).forEach(([key, field]) => {
+      if (!field.input) return;
+      const clear = () => setError(key, '');
+      field.input.addEventListener('input', clear);
+      field.input.addEventListener('change', clear);
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      let firstInvalid = null;
+
+      const name = fields.name.input;
+      if (!name.value.trim() || name.value.trim().length < 2) {
+        setError('name', fields.name.message);
+        firstInvalid = firstInvalid || name;
+      } else {
+        setError('name', '');
+      }
+
+      const phone = fields.phone.input;
+      if (!/^[+()\d][\d\s()+-]{6,}$/.test(phone.value.trim())) {
+        setError('phone', fields.phone.message);
+        firstInvalid = firstInvalid || phone;
+      } else {
+        setError('phone', '');
+      }
+
+      const service = fields.service.input;
+      if (!service.value) {
+        setError('service', fields.service.message);
+        firstInvalid = firstInvalid || service;
+      } else {
+        setError('service', '');
+      }
+
+      const date = fields.date.input;
+      if (!date.value) {
+        setError('date', fields.date.message);
+        firstInvalid = firstInvalid || date;
+      } else {
+        setError('date', '');
+      }
+
+      if (firstInvalid) {
+        firstInvalid.focus();
+        toast('A few details need your attention before we can send this.');
         return;
       }
 
-      if (barEl) {
-        gsap.to(barEl, { scaleX: 1, duration: 0.45, ease: "power2.inOut" });
-      }
-
-      var tl = gsap.timeline({
-        onStart: playHero,
-        onComplete: function () {
-          preloader.style.display = "none";
-          ScrollTrigger.refresh();
+      form.hidden = true;
+      if (success) {
+        success.hidden = false;
+        const heading = $('h3', success);
+        if (heading) {
+          heading.setAttribute('tabindex', '-1');
+          heading.focus({ preventScroll: true });
         }
-      });
-
-      tl.to(".preloader__footer, .preloader__line", { opacity: 0, duration: 0.35 }, 0)
-        .to(".preloader__content", { y: -26, opacity: 0, duration: 0.5, ease: "power2.in" }, 0)
-        .to(preloader, { yPercent: -100, duration: 0.95, ease: "power3.inOut" }, 0.2);
-    }
-
-    var countTween = gsap.to(counter, {
-      value: 100,
-      duration: 1.7,
-      ease: "power2.inOut",
-      onUpdate: function () {
-        if (countEl) {
-          countEl.textContent = String(Math.round(counter.value)).padStart(3, "0");
-        }
-        if (barEl) {
-          barEl.style.transform = "scaleX(" + counter.value / 100 + ")";
-        }
+        success.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
       }
+      toast('Request received — we will confirm within one working day.');
     });
 
-    var pageLoaded = new Promise(function (resolve) {
-      if (doc.readyState === "complete") {
-        resolve();
-      } else {
-        window.addEventListener("load", resolve, { once: true });
-      }
-    });
-
-    var fontsReady = doc.fonts && doc.fonts.ready ? doc.fonts.ready : Promise.resolve();
-
-    var assetsReady = Promise.race([
-      Promise.all([pageLoaded, fontsReady]),
-      new Promise(function (resolve) {
-        window.setTimeout(resolve, 2600);
-      })
-    ]);
-
-    Promise.all([assetsReady, countTween]).then(finish);
-    window.setTimeout(finish, 5200);
-
-    $$("[data-reveal]").forEach(function (el) {
-      gsap.from(el, {
-        opacity: 0,
-        y: 26,
-        duration: 1.05,
-        ease: "power3.out",
-        scrollTrigger: { trigger: el, start: "top 90%", once: true }
-      });
-    });
-
-    $$("[data-reveal-stagger]").forEach(function (group) {
-      if (!group.children.length) return;
-      gsap.from(group.children, {
-        opacity: 0,
-        y: 24,
-        duration: 0.9,
-        stagger: 0.08,
-        ease: "power3.out",
-        scrollTrigger: { trigger: group, start: "top 88%", once: true }
-      });
-    });
-
-    $$("[data-image-reveal]").forEach(function (el) {
-      gsap.from(el, {
-        clipPath: "inset(0% 0% 100% 0%)",
-        duration: 1.4,
-        ease: "power3.inOut",
-        scrollTrigger: { trigger: el, start: "top 86%", once: true }
-      });
-
-      var img = el.querySelector("img");
-      var canScale = img && !img.hasAttribute("data-parallax") && !el.classList.contains("plaque-wrap");
-      if (canScale) {
-        gsap.from(img, {
-          scale: 1.12,
-          duration: 1.6,
-          ease: "power3.out",
-          scrollTrigger: { trigger: el, start: "top 86%", once: true }
-        });
-      }
-    });
-
-    var mm = gsap.matchMedia();
-    mm.add("(min-width: 1024px)", function () {
-      $$("[data-parallax]").forEach(function (img) {
-        var figure = img.closest("figure");
-        var target = img.closest(".gallery__media") || img;
-        gsap.fromTo(
-          target,
-          { yPercent: -4.5, scale: 1.14 },
-          {
-            yPercent: 4.5,
-            scale: 1.14,
-            ease: "none",
-            scrollTrigger: {
-              trigger: figure || img,
-              start: "top bottom",
-              end: "bottom top",
-              scrub: 0.6
-            }
-          }
-        );
-      });
-    });
-
-    initPreview(gsap);
-
-    if (doc.fonts && doc.fonts.ready) {
-      doc.fonts.ready.then(function () {
-        ScrollTrigger.refresh();
+    const again = $('[data-book-again]');
+    if (again) {
+      again.addEventListener('click', () => {
+        form.reset();
+        if (dateInput) dateInput.min = dateInput.min;
+        form.hidden = false;
+        if (success) success.hidden = true;
+        Object.keys(fields).forEach((key) => setError(key, ''));
+        const name = fields.name.input;
+        if (name) name.focus();
       });
     }
-
-    window.addEventListener("load", function () {
-      ScrollTrigger.refresh();
-    });
   }
 
-  function initPreview(gsap) {
-    var list = $("[data-treatments]");
-    var preview = $("[data-preview]");
-    if (!list || !preview) return;
-    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  /* ---------------- Service cards ---------------- */
+  const SERVICE_OPTION = {
+    aesthetic: 'Aesthetic dentistry',
+    ortho: 'Orthodontics',
+    implant: 'Implantology',
+    whitening: 'Whitening',
+    surgical: 'Surgical dentistry'
+  };
 
-    var img = $("[data-preview-img]", preview);
-    var tag = $("[data-preview-tag]", preview);
-    var rows = $$(".treatment", list);
-    if (!rows.length) return;
+  $$('.service-card').forEach((card) => {
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
+    const serviceName = $('h3', card) ? $('h3', card).textContent.trim() : 'a treatment';
 
-    var activeRow = null;
-    var visible = false;
-    var previewW = 0;
-    var previewH = 0;
-
-    function measure() {
-      previewW = preview.offsetWidth;
-      previewH = preview.offsetHeight;
-    }
-
-    var xTo = gsap.quickTo(preview, "x", { duration: 0.5, ease: "power3" });
-    var yTo = gsap.quickTo(preview, "y", { duration: 0.5, ease: "power3" });
-
-    function place(clientX, clientY, immediate) {
-      var pad = 20;
-      var x = clientX + 36;
-      if (x + previewW > window.innerWidth - pad) {
-        x = clientX - previewW - 36;
+    const openService = () => {
+      const option = SERVICE_OPTION[card.dataset.service];
+      const select = $('#service');
+      if (select && option) {
+        select.value = option;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
       }
-      x = Math.max(pad, Math.min(window.innerWidth - previewW - pad, x));
+      toast(`Interested in ${serviceName ? serviceName.toLowerCase() : 'a treatment'}? Choose a date and we will take care of the rest.`);
+      const booking = $('#book');
+      scrollToTarget(booking);
+    };
 
-      var y = clientY - previewH / 2;
-      y = Math.max(pad, Math.min(window.innerHeight - previewH - pad, y));
-
-      if (immediate) {
-        gsap.set(preview, { x: x, y: y });
-      } else {
-        xTo(x);
-        yTo(y);
+    card.addEventListener('click', openService);
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openService();
       }
-    }
-
-    function hide() {
-      if (!visible) return;
-      visible = false;
-      activeRow = null;
-      gsap.to(preview, {
-        autoAlpha: 0,
-        scale: 0.95,
-        duration: 0.3,
-        ease: "power2.out",
-        overwrite: "auto"
-      });
-    }
-
-    function show(row, event) {
-      if (activeRow === row) return;
-      activeRow = row;
-
-      var src = row.getAttribute("data-img");
-      if (src && img && img.getAttribute("src") !== src) {
-        img.src = src;
-      }
-      if (tag) tag.textContent = row.getAttribute("data-treatment") || "";
-
-      measure();
-      place(event.clientX, event.clientY, true);
-
-      if (!visible) {
-        visible = true;
-        gsap.fromTo(
-          preview,
-          { autoAlpha: 0, scale: 0.94 },
-          {
-            autoAlpha: 1,
-            scale: 1,
-            duration: 0.4,
-            ease: "power3.out",
-            overwrite: "auto"
-          }
-        );
-      }
-    }
-
-    measure();
-    window.addEventListener("resize", measure);
-
-    rows.forEach(function (row) {
-      row.addEventListener("mouseenter", function (event) {
-        show(row, event);
-      });
     });
+  });
 
-    list.addEventListener("mousemove", function (event) {
-      if (!visible) return;
-      place(event.clientX, event.clientY, false);
+  /* ---------------- Remote consultation ---------------- */
+  const remote = $('[data-remote]');
+  if (remote) {
+    remote.addEventListener('click', () => {
+      const select = $('#service');
+      if (select && !select.value) {
+        select.value = 'General consultation';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      toast('Remote consultations are available — request a visit and we will send a secure video link.');
+      scrollToTarget($('#book'));
     });
-
-    list.addEventListener("mouseleave", hide);
-    window.addEventListener("scroll", hide, { passive: true });
   }
-
-  initYear();
-  initDateBounds();
-  initHeader();
-  initMenu();
-  initTreatmentLinks();
-  initBookingForm();
-  initMotion();
-  initAnchors();
 })();
