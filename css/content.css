@@ -600,7 +600,7 @@
 }
 
 .footer-brand .brand { color: #FBF7EC; }
-.footer-brand .brand-mark { width: 46px; height: 46px; border-radius: 14px; }
+.footer-brand .brand-mark { width: 54px; height: auto; border-radius: 0; }
 .brand--footer .brand-text { font-size: 16px; }
 .footer-brand > p {
   max-width: 300px;

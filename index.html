@@ -146,7 +146,7 @@
   <header class="site-nav" id="siteNav">
     <div class="container nav-inner">
       <a class="brand" href="index.html" aria-label="Aesthetica — home">
-        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><use href="#logo-mark"/></svg>
+        <img class="brand-mark" src="assets/brand/monogram-gold.png" alt="" width="1612" height="1044">
         <span class="brand-text"><strong>Aesthetica</strong><span>Your Dental Aesthetics</span></span>
       </a>
       <nav class="nav-links" aria-label="Primary">
@@ -190,7 +190,6 @@
       </div>
       <div class="container hero-inner">
         <div class="hero-left">
-          <p class="hero-eyebrow"><span class="dot"></span> Dental studio — New Panvel, Navi Mumbai</p>
           <h1 class="hero-title">
             <span class="line"><span>Not all smiles</span></span>
             <span class="line"><span>need fixing, some</span></span>
@@ -200,118 +199,24 @@
         </div>
 
         <div class="hero-tooth" aria-hidden="true">
-          <svg class="hero-tooth-svg" viewBox="0 0 640 780" role="img" aria-label="Glossy porcelain tooth sculpture">
-            <defs>
-              <linearGradient id="htMain" x1="130" y1="70" x2="500" y2="690" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stop-color="#FFFFFF"/>
-                <stop offset=".22" stop-color="#FDFBF7"/>
-                <stop offset=".52" stop-color="#F5EFE6"/>
-                <stop offset=".78" stop-color="#E2D9CB"/>
-                <stop offset="1" stop-color="#B9AD9B"/>
-              </linearGradient>
-              <radialGradient id="htCore" cx="0" cy="0" r="1" gradientTransform="translate(365 300) rotate(100) scale(270 340)" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#FFFFFF"/>
-                <stop offset=".55" stop-color="#EFE8DC" stop-opacity=".55"/>
-                <stop offset="1" stop-color="#8F8271" stop-opacity=".1"/>
-              </radialGradient>
-              <linearGradient id="htSpec" x1="180" y1="120" x2="330" y2="420" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#FFFFFF" stop-opacity=".85"/>
-                <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
-              </linearGradient>
-              <linearGradient id="htRim" x1="160" y1="90" x2="470" y2="620" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#FFFFFF" stop-opacity=".95"/>
-                <stop offset=".45" stop-color="#F6F1E9" stop-opacity=".35"/>
-                <stop offset="1" stop-color="#D8CDBD" stop-opacity=".7"/>
-              </linearGradient>
-              <linearGradient id="htSheen" x1="0" y1="0" x2="1" y2="0">
-                <stop stop-color="#FFFFFF" stop-opacity="0"/>
-                <stop offset=".45" stop-color="#FFFFFF" stop-opacity=".38"/>
-                <stop offset=".55" stop-color="#FFFFFF" stop-opacity=".38"/>
-                <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
-              </linearGradient>
-              <radialGradient id="htGlow" cx="40%" cy="32%" r="64%">
-                <stop offset="0" stop-color="#FFFFFF" stop-opacity=".7"/>
-                <stop offset=".5" stop-color="#F3EDE3" stop-opacity=".24"/>
-                <stop offset="1" stop-color="#D8CEBE" stop-opacity="0"/>
-              </radialGradient>
-              <linearGradient id="htShade" x1="0" y1="0" x2="1" y2=".15">
-                <stop offset="0" stop-color="#8A7C68" stop-opacity="0"/>
-                <stop offset=".55" stop-color="#7E715E" stop-opacity=".14"/>
-                <stop offset="1" stop-color="#5D5140" stop-opacity=".42"/>
-              </linearGradient>
-              <linearGradient id="htLight" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stop-color="#FFFFFF" stop-opacity=".38"/>
-                <stop offset="1" stop-color="#F2ECE2" stop-opacity="0"/>
-              </linearGradient>
-              <filter id="htBlur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="10"/></filter>
-              <filter id="htBlurBig" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="26"/></filter>
-              <filter id="htDrop" x="-40%" y="-30%" width="180%" height="180%">
-                <feDropShadow dx="0" dy="34" stdDeviation="30" flood-color="#6B5C45" flood-opacity=".24"/>
-              </filter>
-              <clipPath id="htClip">
-                <path d="M320 96C304 86 286 66 264 54C240 41 208 40 188 56C170 70 162 94 152 120C140 152 130 190 132 228C134 264 148 296 158 326C168 356 172 388 168 424C164 462 152 502 144 544C136 586 136 632 158 660C178 686 208 678 224 646C240 614 246 572 256 536C264 506 276 484 294 480C306 478 314 488 320 504C326 488 334 478 346 480C364 484 376 506 384 536C394 572 400 614 416 646C432 678 462 686 482 660C504 632 504 586 496 544C488 502 476 462 472 424C468 388 472 356 482 326C492 296 506 264 508 228C510 190 500 152 488 120C478 94 470 70 452 56C432 40 400 41 376 54C354 66 336 86 320 96Z"/>
-              </clipPath>
-            </defs>
-            <ellipse class="tooth-shadow" cx="320" cy="716" rx="178" ry="30" fill="#6F5F49" opacity=".18" filter="url(#htBlurBig)"/>
-            <g class="tooth-body">
-              <path d="M320 96C304 86 286 66 264 54C240 41 208 40 188 56C170 70 162 94 152 120C140 152 130 190 132 228C134 264 148 296 158 326C168 356 172 388 168 424C164 462 152 502 144 544C136 586 136 632 158 660C178 686 208 678 224 646C240 614 246 572 256 536C264 506 276 484 294 480C306 478 314 488 320 504C326 488 334 478 346 480C364 484 376 506 384 536C394 572 400 614 416 646C432 678 462 686 482 660C504 632 504 586 496 544C488 502 476 462 472 424C468 388 472 356 482 326C492 296 506 264 508 228C510 190 500 152 488 120C478 94 470 70 452 56C432 40 400 41 376 54C354 66 336 86 320 96Z" fill="url(#htMain)" filter="url(#htDrop)"/>
-              <path d="M320 96C304 86 286 66 264 54C240 41 208 40 188 56C170 70 162 94 152 120C140 152 130 190 132 228C134 264 148 296 158 326C168 356 172 388 168 424C164 462 152 502 144 544C136 586 136 632 158 660C178 686 208 678 224 646C240 614 246 572 256 536C264 506 276 484 294 480C306 478 314 488 320 504C326 488 334 478 346 480C364 484 376 506 384 536C394 572 400 614 416 646C432 678 462 686 482 660C504 632 504 586 496 544C488 502 476 462 472 424C468 388 472 356 482 326C492 296 506 264 508 228C510 190 500 152 488 120C478 94 470 70 452 56C432 40 400 41 376 54C354 66 336 86 320 96Z" fill="url(#htCore)" opacity=".9"/>
-              <g clip-path="url(#htClip)">
-                <ellipse cx="295" cy="245" rx="205" ry="225" fill="url(#htGlow)"/>
-                <rect x="365" y="50" width="155" height="650" fill="url(#htShade)"/>
-                <rect x="120" y="80" width="88" height="600" fill="url(#htLight)"/>
-                <path d="M238 148c42-46 108-60 168-32 9 4 6 14-4 12-56-10-108 4-146 38-8 8-22 0-18-18Z" fill="#FFFFFF" opacity=".75"/>
-                <path d="M208 214c17-25 38-43 64-53 6-2 9 4 4 8-24 11-44 29-58 51-4 7-14 2-10-6Z" fill="#F5F0E8" opacity=".6"/>
-                <path d="M266 470c-6 44-16 86-30 122 20-10 36-36 46-72 7-27 10-45 10-50-8-3-17-3-26 0Z" fill="#6F6250" opacity=".14"/>
-                <g transform="rotate(16 320 390)">
-                  <rect class="tooth-sheen" x="-520" y="-160" width="250" height="1100" fill="url(#htSheen)"/>
-                </g>
-              </g>
-              <path d="M320 96C304 86 286 66 264 54C240 41 208 40 188 56C170 70 162 94 152 120C140 152 130 190 132 228C134 264 148 296 158 326C168 356 172 388 168 424C164 462 152 502 144 544C136 586 136 632 158 660C178 686 208 678 224 646C240 614 246 572 256 536C264 506 276 484 294 480C306 478 314 488 320 504C326 488 334 478 346 480C364 484 376 506 384 536C394 572 400 614 416 646C432 678 462 686 482 660C504 632 504 586 496 544C488 502 476 462 472 424C468 388 472 356 482 326C492 296 506 264 508 228C510 190 500 152 488 120C478 94 470 70 452 56C432 40 400 41 376 54C354 66 336 86 320 96Z" fill="none" stroke="url(#htRim)" stroke-width="2.2"/>
-            </g>
-            <g class="tooth-sparkles" fill="#FFF4C0">
-              <path d="M520 160l4 12 12 4-12 4-4 12-4-12-12-4 12-4Z"/>
-              <path d="M110 410l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" opacity=".8"/>
-              <circle cx="560" cy="470" r="4" opacity=".7"/>
-              <circle cx="90" cy="240" r="3" opacity=".6"/>
-            </g>
+          <div class="tooth-body">
+            <img class="hero-tooth-img" src="assets/img/hero-molar.png" alt="" width="795" height="985" draggable="false">
+            <span class="tooth-sheen" aria-hidden="true"><span class="tooth-sheen-shift"><i class="tooth-sheen-gleam"></i></span></span>
+          </div>
+          <svg class="tooth-sparkles" viewBox="0 0 640 780" fill="#FFF4C0" aria-hidden="true">
+            <path d="M520 160l4 12 12 4-12 4-4 12-4-12-12-4 12-4Z"/>
+            <path d="M110 410l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" opacity=".8"/>
+            <circle cx="560" cy="470" r="4" opacity=".7"/>
+            <circle cx="90" cy="240" r="3" opacity=".6"/>
           </svg>
         </div>
 
         <div class="hero-right">
-          <p class="hero-right-kicker">A private dental atelier</p>
           <h2>Luxury care<br><em class="accent">made personal</em></h2>
           <a class="btn btn-primary" href="#book">
             <span class="btn-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="4" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
             <span>Schedule a visit</span>
           </a>
-          <div class="hero-proof">
-            <div class="avatar-stack avatar-stack--sm" aria-hidden="true">
-              <img src="assets/img/patient-priya.jpg" alt="" loading="lazy">
-              <img src="assets/img/patient-arjun.jpg" alt="" loading="lazy">
-              <img src="assets/img/patient-meera.jpg" alt="" loading="lazy">
-            </div>
-            <p><strong>5,000+</strong> smiles transformed</p>
-          </div>
-        </div>
-
-        <div class="hero-seal" aria-hidden="true">
-          <svg viewBox="0 0 140 140">
-            <defs>
-              <path id="sealPath" d="M70,70 m-51,0 a51,51 0 1,1 102,0 a51,51 0 1,1 -102,0"/>
-            </defs>
-            <circle cx="70" cy="70" r="68" fill="rgba(255,255,255,.72)" stroke="rgba(27,22,12,.14)"/>
-            <text class="seal-text"><textPath href="#sealPath">AESTHETICA DENTAL • SOFT. DEFINED. • LUXURY CARE •</textPath></text>
-            <path d="M70 50l4.6 13.4L88 68l-13.4 4.6L70 86l-4.6-13.4L52 68l13.4-4.6Z" fill="#1B160C" opacity=".75"/>
-          </svg>
-        </div>
-      </div>
-      <div class="hero-marquee" aria-hidden="true">
-        <div class="marquee-track">
-          <span>Aesthetica <i>—</i> Soft. Defined.</span>
-          <span class="marquee-star">✳</span>
-          <span>Aesthetica <i>—</i> Soft. Defined.</span>
-          <span class="marquee-star">✳</span>
         </div>
       </div>
     </section>
@@ -322,7 +227,7 @@
         <header class="section-head section-head--center reveal">
           <p class="eyebrow"><span class="eyebrow-dot"></span>Services</p>
           <h2>Expert care for <em>every</em> smile</h2>
-          <p class="section-sub">We offer a full spectrum of treatments — each tailored to elevate your health, confidence, and natural beauty.</p>
+          <p class="section-sub">A complete spectrum of care, tailored to you.</p>
         </header>
 
         <div class="service-grid">
@@ -366,14 +271,13 @@
             <span>Orthodontics</span>
           </div>
           <div class="deck-feature">
-            <span class="deck-kicker">Signature treatment</span>
             <svg viewBox="0 0 200 200" aria-hidden="true"><use href="#art-implant"/></svg>
             <h3>Implantology</h3>
           </div>
           <div class="deck-copy">
             <div>
               <h4>Smile restoration,<br>built to last</h4>
-              <p>Permanent tooth replacement with titanium implants. Using 3D-guided surgery, we engineer restorations that look natural, feel secure, and support long-term health.</p>
+              <p>Permanent tooth replacement with 3D-guided implants, engineered to look natural and last.</p>
             </div>
             <a class="deck-link" href="#calculator" aria-label="Explore implantology with the treatment calculator">
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -404,7 +308,7 @@
                   <p class="eyebrow"><span class="eyebrow-dot"></span>Specialists</p>
                 </div>
                 <h2 class="reveal">Meet the minds<br><em>behind your smile</em></h2>
-                <p class="specialists-sub reveal">Our team of dedicated professionals brings precision, empathy, and artistry to every treatment — combining years of experience with a shared passion for truly personalized care.</p>
+                <p class="specialists-sub reveal">Precision, empathy, and artistry — from a team that treats every smile as personal.</p>
                 <button class="btn btn-outline btn-sm reveal" type="button" data-all-specialists>
                   <span>View all specialists</span>
                   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -510,7 +414,7 @@
             <header class="section-head section-head--center reveal">
               <p class="eyebrow"><span class="eyebrow-dot"></span>Treatment calculator</p>
               <h2>Plan your smile <em>journey</em></h2>
-              <p class="section-sub">Estimate costs and treatment time based on your smile goals. Interactive. Free. Personalized.</p>
+              <p class="section-sub">Estimate cost and treatment time in seconds.</p>
             </header>
 
             <div class="calc-grid">
@@ -725,7 +629,7 @@
           <span class="about-chip">About us</span>
           <div class="about-content">
             <h2>Unveil excellence.<br>Discover the Aesthetica <em>difference.</em></h2>
-            <p>At Aesthetica, led by Dr. Unnati Kavita, we believe that your smile deserves more than just care. It deserves vision. Our board-certified experts offer advanced aesthetic dentistry, orthodontics, implants, and orthodontic treatments, all under one roof.</p>
+            <p>Led by Dr. Unnati Kavita, Aesthetica brings aesthetic dentistry, orthodontics, implants and oral surgery together under one roof.</p>
           </div>
           <div class="about-stats reveal">
             <div class="about-stat"><strong data-count="15" data-suffix="+">15+</strong><span>Years of excellence</span></div>
@@ -744,7 +648,7 @@
         <header class="section-head section-head--center reveal">
           <p class="eyebrow"><span class="eyebrow-dot"></span>Testimonials</p>
           <h2>Real stories. Real <em>smiles.</em></h2>
-          <p class="section-sub">Nothing speaks louder than the words of those who've experienced true, visible transformation firsthand.</p>
+          <p class="section-sub">Real stories from patients who found their confidence again.</p>
         </header>
 
         <div class="testimonial-tabs reveal" role="tablist" aria-label="Testimonial categories">
@@ -818,7 +722,7 @@
             <header class="section-head section-head--center reveal">
               <p class="eyebrow"><span class="eyebrow-dot"></span>Enquiries</p>
               <h2>Book your <em>first step</em></h2>
-              <p class="section-sub">Choose your preferred date, treatment type, and we'll handle the rest.</p>
+              <p class="section-sub">Choose a date and treatment — we'll handle the rest.</p>
             </header>
 
             <form class="booking-form reveal" id="bookingForm" novalidate>
@@ -877,7 +781,7 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand brand--footer" href="index.html" aria-label="Aesthetica — home">
-            <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><use href="#logo-mark"/></svg>
+            <img class="brand-mark" src="assets/brand/monogram-gold.png" alt="" width="1612" height="1044">
             <span class="brand-text"><strong>Aesthetica</strong><span>Your Dental Aesthetics</span></span>
           </a>
           <p>General and cosmetic dentistry, practised with a quiet attention to detail in New Panvel East, Navi Mumbai.</p>

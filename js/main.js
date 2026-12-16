@@ -191,14 +191,11 @@
     const intro = gsap.timeline({ defaults: { ease: 'power3.out' } });
     intro
       .from('.site-nav', { y: -30, autoAlpha: 0, duration: 0.8 })
-      .from('.hero-eyebrow', { y: 16, autoAlpha: 0, duration: 0.65 }, '-=0.45')
       .to('.hero-title .line > span', { y: 0, duration: 1.05, stagger: 0.085, ease: 'power4.out' }, '-=0.5')
       .to('.hero-title .scribble path', { strokeDashoffset: 0, duration: 0.9, ease: 'power2.inOut' }, '-=0.5')
       .from('.hero-copy', { y: 18, autoAlpha: 0, duration: 0.8 }, '-=0.58')
       .from('.hero-right', { y: 26, autoAlpha: 0, duration: 0.9 }, '-=0.7')
-      .from('.hero-tooth', { y: 40, scale: 0.94, autoAlpha: 0, duration: 1.25, ease: 'power3.out' }, '-=1')
-      .from('.hero-seal svg', { scale: 0.7, autoAlpha: 0, duration: 0.9 }, '-=0.8')
-      .from('.hero-marquee', { autoAlpha: 0, duration: 0.8 }, '-=0.7');
+      .from('.hero-tooth', { y: 40, scale: 0.94, autoAlpha: 0, duration: 1.25, ease: 'power3.out' }, '-=1');
 
     gsap.to('.tooth-body', { y: -15, duration: 4.4, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 1.1 });
     gsap.to('.tooth-sparkles', { y: -9, rotate: 9, duration: 5.6, ease: 'sine.inOut', yoyo: true, repeat: -1, transformOrigin: '50% 55%' });
@@ -221,7 +218,7 @@
           ease: 'power2.out',
           overwrite: 'auto'
         });
-        gsap.to('.tooth-sheen', { x: pointerX * 60, duration: 1.2, ease: 'power2.out', overwrite: 'auto' });
+        gsap.to('.tooth-sheen-shift', { x: pointerX * 60, duration: 1.2, ease: 'power2.out', overwrite: 'auto' });
       });
       hero.addEventListener('pointerleave', () => {
         gsap.to(tooth, { x: 0, y: 0, rotate: 0, duration: 1.2, ease: 'power3.out' });

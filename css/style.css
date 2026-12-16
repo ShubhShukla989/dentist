@@ -404,9 +404,9 @@ h1, h2, h3, h4 {
   flex: none;
 }
 .brand-mark {
-  width: 42px;
-  height: 42px;
-  border-radius: 13px;
+  width: 56px;
+  height: auto;
+  border-radius: 0;
   filter: drop-shadow(0 6px 12px rgba(180, 125, 0, .18));
 }
 .brand-text {
@@ -555,6 +555,10 @@ h1, h2, h3, h4 {
 .hero {
   position: relative;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
   padding-top: clamp(128px, 16vh, 168px);
   background: radial-gradient(120% 100% at 50% 0%, #FFFFFF 0%, #FFFDF8 55%, #FFF9E9 100%);
   isolation: isolate;
@@ -600,6 +604,8 @@ h1, h2, h3, h4 {
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(280px, .86fr) minmax(250px, .78fr);
   align-items: start;
+  align-content: center;
+  flex: 1;
   min-height: clamp(560px, 66vh, 690px);
   padding-bottom: clamp(30px, 4vw, 54px);
 }
@@ -636,10 +642,10 @@ h1, h2, h3, h4 {
 
 .hero-title {
   margin-top: clamp(22px, 3vw, 34px);
-  font-size: clamp(40px, 4.3vw, 62px);
-  line-height: .97;
-  letter-spacing: -.057em;
-  font-weight: 500;
+  font-size: clamp(36px, 3.85vw, 54px);
+  line-height: 1.02;
+  letter-spacing: -.045em;
+  font-weight: 700;
 }
 .hero-title .line {
   display: block;
@@ -652,13 +658,14 @@ h1, h2, h3, h4 {
 .hero-title em.accent {
   position: relative;
   display: inline-block;
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 500;
-  font-size: 1.12em;
-  letter-spacing: -.025em;
-  line-height: .9;
-  padding-right: .06em;
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-weight: 800;
+  font-size: 1em;
+  letter-spacing: -.045em;
+  line-height: .95;
+  padding-right: .02em;
+  color: #A56E00;
 }
 .hero-title .scribble {
   position: absolute;
@@ -692,14 +699,44 @@ h1, h2, h3, h4 {
   margin-top: 8px;
   pointer-events: none;
 }
-.hero-tooth-svg {
+.hero-tooth-img {
+  display: block;
   width: 100%;
   height: auto;
-  overflow: visible;
-  filter: drop-shadow(0 40px 50px rgba(160, 106, 0, .12));
+  filter: drop-shadow(0 34px 44px rgba(122, 88, 22, .2));
 }
-.tooth-body { transform-origin: 50% 55%; }
-.tooth-sparkles { transform-origin: 50% 55%; }
+.tooth-body { position: relative; transform-origin: 50% 55%; }
+.tooth-sparkles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 55%;
+}
+.tooth-sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask: url("../assets/img/hero-molar.png") center / 100% 100% no-repeat;
+  mask: url("../assets/img/hero-molar.png") center / 100% 100% no-repeat;
+}
+.tooth-sheen-shift { position: absolute; inset: 0; display: block; opacity: .72; }
+.tooth-sheen-gleam {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 36%;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .82) 48%, rgba(255, 255, 255, 0) 100%);
+  transform: translateX(-170%) skewX(-16deg);
+  animation: tooth-gleam 6.8s ease-in-out 1.6s infinite;
+}
+@keyframes tooth-gleam {
+  0%, 58% { transform: translateX(-170%) skewX(-16deg); }
+  86%, 100% { transform: translateX(430%) skewX(-16deg); }
+}
 
 .hero-right {
   position: relative;
