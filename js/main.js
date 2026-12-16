@@ -134,10 +134,22 @@
   }, { passive: true });
   onScroll();
 
-  /* Active nav section */
+  /* Active nav page / section */
   const navAnchors = $$('.nav-links a');
+  const currentPage = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  navAnchors.forEach((a) => {
+    const href = a.getAttribute('href') || '';
+    if (!href || href.startsWith('#')) return;
+    const page = href.split('#')[0].split('/').pop().toLowerCase();
+    const active = page === currentPage;
+    a.classList.toggle('is-active', active);
+    if (active) a.setAttribute('aria-current', 'page');
+  });
   const watched = navAnchors
-    .map((a) => document.querySelector(a.getAttribute('href')))
+    .map((a) => {
+      const href = a.getAttribute('href') || '';
+      return href.startsWith('#') ? document.querySelector(href) : null;
+    })
     .filter(Boolean);
   if ('IntersectionObserver' in window && watched.length) {
     const sectionObserver = new IntersectionObserver((entries) => {
@@ -255,16 +267,14 @@
   });
 
   /* ---------------- Shared specialist data ---------------- */
+  const SPECIALISTS = [
+    { name: 'Dr. Unnati Kavita', role: 'Dental surgeon', since: 'Reg. No. A-11126110', img: 'assets/img/specialist-1.jpg' },
+    { name: 'Dr. Aarav Mehta', role: 'Orthodontist', since: 'Practising since 2012', img: 'assets/img/specialist-2.jpg' },
+    { name: 'Dr. Priya Nair', role: 'Endodontist', since: 'Practising since 2009', img: 'assets/img/specialist-3.jpg' },
+    { name: 'Dr. Rohan Deshmukh', role: 'Oral surgeon', since: 'Practising since 2011', img: 'assets/img/specialist-4.jpg' }
+  ];
   const specialCards = $$('.specialist-card');
-  const specialists = specialCards.map((card) => {
-    const img = $('.specialist-photo img', card);
-    return {
-      name: ($('h3', card) ? $('h3', card).textContent : '').trim(),
-      role: ($('.role', card) ? $('.role', card).textContent : '').trim(),
-      since: ($('.since', card) ? $('.since', card).textContent : '').trim(),
-      img: img ? img.getAttribute('src') : ''
-    };
-  });
+  const specialists = SPECIALISTS;
 
   /* ---------------- Specialists carousel ---------------- */
   const viewport = $('#specialistViewport');
@@ -393,24 +403,24 @@
   /* ---------------- Treatment calculator ---------------- */
   const GOALS = {
     straighten: {
-      complexity: 54, time: 6, cost: [1800, 3600],
+      complexity: 54, time: 6, cost: [65000, 145000],
       plan: ['3D smile assessment', 'Clear aligner therapy', 'Fixed retainer & aftercare'],
       rec: [0, 1]
     },
     replace: {
-      complexity: 68, time: 3, cost: [2400, 4900],
+      complexity: 68, time: 3, cost: [95000, 195000],
       plan: ['3 implants', '3D-guided implant surgery', 'Custom crowns', 'Whitening & aftercare'],
       rec: [0, 3]
     },
     whiten: {
-      complexity: 32, time: 1, cost: [350, 800],
+      complexity: 32, time: 1, cost: [8000, 18000],
       plan: ['In-clinic whitening session', 'Custom take-home trays', 'Enamel care & aftercare'],
-      rec: [1, 2]
+      rec: [0, 2]
     },
     makeover: {
-      complexity: 82, time: 8, cost: [3900, 7800],
+      complexity: 82, time: 8, cost: [140000, 280000],
       plan: ['Smile design consultation', 'Veneers & alignment', 'Implant restoration', 'Whitening & aftercare'],
-      rec: [1, 3]
+      rec: [0, 1]
     }
   };
   const METHODS = {
@@ -420,7 +430,9 @@
   };
 
   const calcState = { goal: 'replace', method: 'implants', loyalty: 'member', tooth: 'all' };
-  const price = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+  const price = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+  const COST_MIN = 10000;
+  const COST_MAX = 350000;
 
   function syncChoice(group) {
     if (!group) return;
@@ -442,8 +454,8 @@
     let low = goal.cost[0] * method.cost * toothFactor;
     let high = goal.cost[1] * method.cost * toothFactor;
     if (!member) { low *= 1.1; high *= 1.1; }
-    low = Math.round(low / 50) * 50;
-    high = Math.round(high / 50) * 50;
+    low = Math.round(low / 500) * 500;
+    high = Math.round(high / 500) * 500;
 
     const complexityEl = $('[data-complexity]');
     if (complexityEl) complexityEl.textContent = `${complexity}%`;
@@ -470,12 +482,12 @@
     if (plan) plan.innerHTML = goal.plan.map((item) => `<li>${item}</li>`).join('');
 
     const costEl = $('[data-cost]');
-    if (costEl) costEl.textContent = `$${price.format(low)} – $${price.format(high)}`;
+    if (costEl) costEl.textContent = `₹${price.format(low)} – ₹${price.format(high)}`;
 
     const costFill = $('[data-cost-fill]');
     if (costFill) {
       const mid = (low + high) / 2;
-      costFill.style.width = `${clamp(((mid - 500) / 6000) * 100, 6, 100)}%`;
+      costFill.style.width = `${clamp(((mid - COST_MIN) / (COST_MAX - COST_MIN)) * 100, 6, 100)}%`;
     }
 
     const badge = $('[data-member-badge]');
@@ -562,52 +574,52 @@
   /* ---------------- Testimonials ---------------- */
   const TESTIMONIALS = [
     {
-      title: "Christina's smile, transformed",
-      desc: "Christina felt self-conscious about the gaps and uneven shape of her teeth. She wanted a natural, brighter smile that still felt like her own — just more balanced, natural, and confidently beautiful.",
+      title: "Priya's smile, transformed",
+      desc: "Priya felt self-conscious about the gaps and uneven shape of her teeth. She wanted a natural, brighter smile that still felt like her own — just more balanced, natural, and confidently beautiful.",
       list: [
         'Smile design planning with digital preview',
         'Minimal tooth preparation to preserve enamel',
         'Placement of ultra-thin porcelain veneers'
       ],
-      caption: "Christina's smile, before and after — confident, complete, and truly hers.",
-      photo: 'assets/img/patient-christina.webp',
-      alt: 'Christina, smiling after her veneer treatment'
+      caption: "Priya's smile, before and after — confident, complete, and truly hers.",
+      photo: 'assets/img/patient-priya.jpg',
+      alt: 'Priya, smiling after her veneer treatment'
     },
     {
-      title: "Daniel's confidence, aligned",
-      desc: "Daniel had lived with crowding for years and wanted a discreet route to a straighter smile. Clear aligners gave him a precise plan he could follow around a busy schedule — with no metal brackets.",
+      title: "Arjun's confidence, aligned",
+      desc: "Arjun had lived with crowding for years and wanted a discreet route to a straighter smile. Clear aligners gave him a precise plan he could follow around a busy schedule — with no metal brackets.",
       list: [
         'Digital scan and 3D aligner simulation',
         'Discreet clear aligner therapy',
         'Fixed retainer and finishing whitening'
       ],
-      caption: "Daniel's alignment journey — discreet, precise, and complete.",
-      photo: 'assets/img/patient-daniel.jpg',
-      alt: 'Daniel, smiling after his orthodontic treatment'
+      caption: "Arjun's alignment journey — discreet, precise, and complete.",
+      photo: 'assets/img/patient-arjun.jpg',
+      alt: 'Arjun, smiling after his orthodontic treatment'
     },
     {
-      title: "Sofia's smile, rebuilt",
-      desc: "Sofia lost a front tooth and had started hiding her smile in photographs. A 3D-guided implant and a hand-matched crown restored both her bite and her confidence in a single plan.",
+      title: "Meera's smile, rebuilt",
+      desc: "Meera lost a front tooth and had started hiding her smile in photographs. A 3D-guided implant and a hand-matched crown restored both her bite and her confidence in a single plan.",
       list: [
         '3D-guided implant placement',
         'Custom shade-matched crown',
         'Soft-tissue and bite refinement'
       ],
-      caption: "Sofia's restoration — secure, natural, and beautifully matched.",
-      photo: 'assets/img/patient-sofia.jpg',
-      alt: 'Sofia, smiling after her implant treatment'
+      caption: "Meera's restoration — secure, natural, and beautifully matched.",
+      photo: 'assets/img/patient-meera.jpg',
+      alt: 'Meera, smiling after her implant treatment'
     },
     {
-      title: "Amelia's glow, uncovered",
-      desc: "Amelia wanted her smile brighter for her wedding, without harsh sensitivity or an unnatural shade. A gentle in-clinic session, paired with custom trays, lifted her smile several shades.",
+      title: "Ananya's glow, uncovered",
+      desc: "Ananya wanted her smile brighter for her wedding, without harsh sensitivity or an unnatural shade. A gentle in-clinic session, paired with custom trays, lifted her smile several shades.",
       list: [
         'Enamel-safe in-clinic whitening',
         'Custom take-home maintenance trays',
         'Sensitivity-aware aftercare plan'
       ],
-      caption: "Amelia's whitening — luminous, gentle, and completely natural.",
-      photo: 'assets/img/patient-amelia.jpg',
-      alt: 'Amelia, smiling after her whitening treatment'
+      caption: "Ananya's whitening — luminous, gentle, and completely natural.",
+      photo: 'assets/img/patient-ananya.jpg',
+      alt: 'Ananya, smiling after her whitening treatment'
     }
   ];
 
@@ -752,6 +764,17 @@
       field.input.addEventListener('change', clear);
     });
 
+    const queryService = new URLSearchParams(window.location.search).get('service');
+    if (queryService && fields.service.input) {
+      const match = Array.from(fields.service.input.options).find(
+        (opt) => opt.value === queryService || opt.textContent.trim() === queryService
+      );
+      if (match) {
+        fields.service.input.value = match.value;
+        fields.service.input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       let firstInvalid = null;
@@ -837,13 +860,18 @@
 
     const openService = () => {
       const option = SERVICE_OPTION[card.dataset.service];
+      const booking = $('#book');
+      if (!booking) {
+        const service = option || 'General consultation';
+        window.location.href = `contact.html?service=${encodeURIComponent(service)}`;
+        return;
+      }
       const select = $('#service');
       if (select && option) {
         select.value = option;
         select.dispatchEvent(new Event('change', { bubbles: true }));
       }
       toast(`Interested in ${serviceName ? serviceName.toLowerCase() : 'a treatment'}? Choose a date and we will take care of the rest.`);
-      const booking = $('#book');
       scrollToTarget(booking);
     };
 
@@ -860,13 +888,18 @@
   const remote = $('[data-remote]');
   if (remote) {
     remote.addEventListener('click', () => {
+      const booking = $('#book');
+      if (!booking) {
+        window.location.href = 'contact.html?service=General%20consultation';
+        return;
+      }
       const select = $('#service');
       if (select && !select.value) {
         select.value = 'General consultation';
         select.dispatchEvent(new Event('change', { bubbles: true }));
       }
       toast('Remote consultations are available — request a visit and we will send a secure video link.');
-      scrollToTarget($('#book'));
+      scrollToTarget(booking);
     });
   }
 })();

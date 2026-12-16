@@ -330,6 +330,7 @@ h1, h2, h3, h4 {
   height: 36px;
   border-radius: 50%;
   object-fit: cover;
+  object-position: center 22%;
   border: 2px solid #fff;
   margin-left: -10px;
   filter: grayscale(.95) sepia(.2) brightness(1.05);
